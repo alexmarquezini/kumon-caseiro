@@ -2,9 +2,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { planejar } from "./adaptacao";
 import { situacao, decidirSemana } from "./avaliacao";
 import { consultar, tentativasDe } from "./banco";
-import { acharFolha, acharSemana, materias, type Materia } from "./conteudo";
+import { acharFolha, acharSemana, folhasDaSemana, materias, type Materia } from "./conteudo";
+import { idRetomada } from "./conteudo/retomada";
 import { conferirSenha, gerarHash } from "./senha";
 import { abrirSessao, exigirAcesso, exigirResponsavel, fecharSessao } from "./sessao";
 
@@ -105,7 +107,7 @@ export async function excluirAluno(f: FormData) {
 
 export async function registrar(_: Estado, f: FormData): Promise<Estado> {
   const { aluno, ehResponsavel } = await exigirAcesso(texto(f, "aluno"));
-  const folha = acharFolha(texto(f, "folha"));
+  const folha = acharFolha(texto(f, "folha"), aluno.retomadas);
   if (!folha) return { erro: "Folha não encontrada." };
 
   const data = texto(f, "data");
@@ -155,11 +157,18 @@ export async function mudarSemana(f: FormData) {
   const semana = materias.includes(materia) ? acharSemana(materia, de) : undefined;
   if (ehResponsavel && semana && acharSemana(materia, para) && Math.abs(para - de) === 1) {
     const todas = await tentativasDe(aluno.id);
-    const manual = para < de || decidirSemana(semana.folhas.map((x) => situacao(x, todas))) !== "avancar";
+    const manual = para < de || decidirSemana(folhasDaSemana(materia, de, aluno.retomadas).map((x) => situacao(x, todas))) !== "avancar";
     const coluna = `semana_${materia}`; // materia já foi conferida contra a lista fixa
-    const mudou = await consultar(`UPDATE usuarios SET ${coluna} = $3 WHERE id = $1 AND ${coluna} = $2 RETURNING id`, [aluno.id, de, para]);
-    if (mudou.length)
-      await consultar("INSERT INTO avancos (aluno_id, materia, de_semana, para_semana, manual) VALUES ($1, $2, $3, $4, $5)", [aluno.id, materia, de, para, manual]);
+    const voltam = para > de ? planejar(materia, para, todas, aluno.retomadas).retomar.map((a) => a.id) : [];
+    // Tudo em um comando só: ou muda a semana com a retomada dela, ou nada muda. Uma retomada já criada não é trocada, porque pode estar impressa.
+    await consultar(
+      `WITH mudou AS (UPDATE usuarios SET ${coluna} = $3 WHERE id = $1 AND ${coluna} = $2 RETURNING id),
+       retomada AS (
+         INSERT INTO retomadas (aluno_id, folha_id, assuntos)
+         SELECT id, $6, $7::text[] FROM mudou WHERE cardinality($7::text[]) > 0
+         ON CONFLICT DO NOTHING)
+       INSERT INTO avancos (aluno_id, materia, de_semana, para_semana, manual) SELECT id, $4, $2, $3, $5 FROM mudou`,
+      [aluno.id, de, para, materia, manual, idRetomada(materia, para), voltam]);
   }
   revalidatePath(`/aluno/${aluno.id}`);
   revalidatePath("/painel");

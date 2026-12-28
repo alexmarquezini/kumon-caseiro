@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Selo } from "@/components/Selo";
 import { LIMITES, type Situacao } from "@/lib/avaliacao";
+import { SEMANAS_POR_CICLO } from "@/lib/conteudo";
 import { exigirUsuario } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Ajuda" };
@@ -41,6 +42,7 @@ function AjudaAluno() {
           ["passou", "Você passou. Com treino, vai ficar mais rápido."],
           ["repetir", "Faltou pouco. Tente mais uma vez."],
           ["reforcar", "Peça para alguém explicar e depois faça de novo."],
+          ["revisada", "Você fez a revisão do ciclo."],
           ["travou", "Faça junto com quem te acompanha."],
         ]} />
       </section>
@@ -74,6 +76,17 @@ function AjudaResponsavel() {
         <p>Na repetição, Matemática traz números novos, Inglês muda a ordem das questões e Português traz a mesma folha.</p>
         <p>Em Português e Inglês o tempo não impede o avanço. Na interpretação de texto, 4 acertos em 5 já passam.</p>
         <p className="suave">Estes limites são uma escolha deste site. O Kumon olha tempo e acertos juntos, mas não publica um corte exato.</p>
+      </section>
+      <section className="cartao">
+        <h2>Como a trilha se adapta</h2>
+        <p>Na correção, marque as questões erradas. O site sabe o assunto de cada uma e usa isso quando a próxima semana começa:</p>
+        <ul>
+          <li><strong>Assunto com mais de {p(LIMITES.errosParaVoltar)} de erros, ou acima da meta de tempo:</strong> volta em uma folha curta de retomada, com até {LIMITES.assuntosPorRetomada} assuntos. Se a semana nova já treina bastante esse assunto, não há folha extra.</li>
+          <li><strong>Assunto firme:</strong> não volta, e a semana fica mais curta.</li>
+        </ul>
+        <p>A interpretação de texto fica fora da retomada, porque toda semana já traz um texto novo. Em Progresso, você vê os assuntos firmes e os que vão voltar.</p>
+        <h3>Ciclos de {SEMANAS_POR_CICLO} semanas</h3>
+        <p>Depois da semana {SEMANAS_POR_CICLO}, cada matéria tem uma folha de revisão, com tudo misturado. Ela não reprova nem se repete: mostra o que ficou firme e por onde começar o próximo ciclo. Repetir folhas pode alongar o ciclo, e tudo bem.</p>
       </section>
     </>
   );

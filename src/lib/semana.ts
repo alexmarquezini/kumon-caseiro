@@ -1,16 +1,18 @@
-import { avaliar, decidirSemana, LIMITES, situacao, type Resultado, type Situacao, type Tentativa } from "./avaliacao";
-import { acharSemana, materias, type Folha, type Materia } from "./conteudo";
+import { decidirSemana, situacao, type Situacao, type Tentativa } from "./avaliacao";
+import { acharSemana, folhasDaSemana, materias, type Folha, type Materia, type Retomadas } from "./conteudo";
 import type { Dia } from "./conteudo/tipos";
 
 export type Item = { folha: Folha; s: Situacao };
 export const dias: Dia[] = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
 
-export const itensDaMateria = (materia: Materia, semana: number, tentativas: Tentativa[]): Item[] =>
-  acharSemana(materia, semana)!.folhas.map((folha) => ({ folha, s: situacao(folha, tentativas) }));
+export const itensDaMateria = (materia: Materia, semana: number, tentativas: Tentativa[], retomadas: Retomadas): Item[] =>
+  folhasDaSemana(materia, semana, retomadas).map((folha) => ({ folha, s: situacao(folha, tentativas) }));
+
+type Trilha = { semanas: Record<Materia, number>; retomadas: Retomadas };
 
 /** As folhas da semana atual de todas as matérias, na ordem dos dias. */
-export const itensDaSemana = (semanas: Record<Materia, number>, tentativas: Tentativa[]): Item[] =>
-  materias.flatMap((m) => itensDaMateria(m, semanas[m], tentativas))
+export const itensDaSemana = ({ semanas, retomadas }: Trilha, tentativas: Tentativa[]): Item[] =>
+  materias.flatMap((m) => itensDaMateria(m, semanas[m], tentativas, retomadas))
     .sort((a, b) => dias.indexOf(a.folha.dia) - dias.indexOf(b.folha.dia));
 
 /** Depende da criança: fora ficam as que passaram, as entregues e as que pedem ajuda de um adulto. */
@@ -53,23 +55,4 @@ export function dataRelativa(data: string, hoje: string) {
   if (d === 1) return "ontem";
   if (d > 1 && d < 7) return `há ${d} dias`;
   return data.split("-").reverse().join("/");
-}
-
-/** Diz em uma frase por que o resultado passa ou não. */
-export function explicar(
-  folha: Pick<Folha, "meta" | "precisaoMinima" | "tempoConta">,
-  t: { acertos: number; total: number; minutos: number | null },
-): { resultado: Resultado; frase: string } {
-  const resultado = avaliar(folha, t);
-  const minimo = Math.ceil(t.total * folha.precisaoMinima - 1e-9);
-  const limite = Math.floor(folha.meta[1] * LIMITES.folgaTempo);
-  const frase = {
-    dominou: folha.tempoConta && t.minutos !== null ? "Passa, com tempo dentro da meta." : "Passa.",
-    passou: "Passa, mas com tempo acima da meta.",
-    repetir: t.acertos < minimo
-      ? `Volta para repetir: passa com ${minimo} acertos ou mais.`
-      : `Os acertos bastam, mas o tempo passou do limite de ${limite} min.`,
-    reforcar: `Explique a ideia antes de repetir: passa com ${minimo} acertos ou mais.`,
-  }[resultado];
-  return { resultado, frase };
 }

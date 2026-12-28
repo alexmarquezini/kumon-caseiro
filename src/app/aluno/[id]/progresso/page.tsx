@@ -3,9 +3,10 @@ import { Abas } from "@/components/Abas";
 import { Medidor } from "@/components/Medidor";
 import { rotulos, rotulosAluno, Selo } from "@/components/Selo";
 import { apagarTentativa } from "@/lib/acoes";
-import { avaliar, type Tentativa } from "@/lib/avaliacao";
+import { balanco, type Balanco } from "@/lib/adaptacao";
+import { avaliar, LIMITES, type Tentativa } from "@/lib/avaliacao";
 import { tentativasDe } from "@/lib/banco";
-import { materias, nomeMateria, trilhas, type Folha, type Materia } from "@/lib/conteudo";
+import { etapa, materias, nomeMateria, trilhas, type Folha, type Materia, type Retomadas } from "@/lib/conteudo";
 import { dataRelativa, itensDaMateria, ritmo, type Item } from "@/lib/semana";
 import { exigirAcesso } from "@/lib/sessao";
 import { dataBr, hoje } from "@/lib/site";
@@ -30,15 +31,15 @@ export default async function Progresso({ params }: { params: Promise<{ id: stri
           </dl>
         ) : <p className="suave">Ainda não há folhas registradas. O primeiro resultado aparece aqui.</p>}
       </section>
-      {materias.map((m) => <Trilha key={m} materia={m} atual={aluno.semanas[m]} aluno={aluno.id} tentativas={todas} ehResponsavel={ehResponsavel} />)}
+      {materias.map((m) => <Trilha key={m} materia={m} atual={aluno.semanas[m]} aluno={aluno.id} retomadas={aluno.retomadas} tentativas={todas} ehResponsavel={ehResponsavel} />)}
     </>
   );
 }
 
-function Trilha({ materia, atual, aluno, tentativas, ehResponsavel }: {
-  materia: Materia; atual: number; aluno: number; tentativas: Tentativa[]; ehResponsavel: boolean;
+function Trilha({ materia, atual, aluno, retomadas, tentativas, ehResponsavel }: {
+  materia: Materia; atual: number; aluno: number; retomadas: Retomadas; tentativas: Tentativa[]; ehResponsavel: boolean;
 }) {
-  const semanas = trilhas[materia].map((semana) => ({ semana, itens: itensDaMateria(materia, semana.numero, tentativas) }));
+  const semanas = trilhas[materia].map((semana) => ({ semana, itens: itensDaMateria(materia, semana.numero, tentativas, retomadas) }));
   const passou = (itens: Item[]) => itens.filter(({ s }) => s.concluida).length;
   const total = semanas.flatMap((x) => x.itens);
   return (
@@ -50,7 +51,7 @@ function Trilha({ materia, atual, aluno, tentativas, ehResponsavel }: {
           const feitas = itens.filter(({ s }) => s.tentativas.length > 0);
           const topo = (
             <>
-              <span className="nome-semana">Semana {semana.numero}{semana.numero === atual && <span className="selo azul">Atual</span>}<small>{semana.titulo}</small></span>
+              <span className="nome-semana">{etapa(semana.numero).revisao ? "Revisão" : `Semana ${etapa(semana.numero).semana}`}{semana.numero === atual && <span className="selo azul">Atual</span>}<small>{semana.titulo}</small></span>
               <Medidor feitas={passou(itens)} total={itens.length} texto={`${passou(itens)} de ${itens.length}`} />
             </>
           );
@@ -66,7 +67,28 @@ function Trilha({ materia, atual, aluno, tentativas, ehResponsavel }: {
           );
         })}
       </ul>
+      {ehResponsavel && <Assuntos lista={balanco(materia, tentativas, retomadas)} />}
     </section>
+  );
+}
+
+/** Mostra de onde saem as retomadas. */
+function Assuntos({ lista }: { lista: Balanco[] }) {
+  if (!lista.length) return null;
+  const voltam = lista.filter((b) => b.volta).length;
+  return (
+    <details>
+      <summary>Assuntos: {voltam === 0 ? "todos firmes" : voltam === 1 ? "1 para retomar" : `${voltam} para retomar`}</summary>
+      <p className="suave menor">Conta as últimas folhas corrigidas de cada assunto. Com mais de {LIMITES.errosParaVoltar * 100}% de erros, ou acima da meta de tempo, ele volta na semana seguinte.</p>
+      <ul className="lista-assuntos">
+        {lista.map(({ assunto, questoes, erros, devagar, volta }) => (
+          <li key={assunto.id}>
+            <span>{assunto.nome}<small>{Math.round(erros)} {Math.round(erros) === 1 ? "erro" : "erros"} em {questoes} {questoes === 1 ? "questão" : "questões"}{devagar && ", acima da meta de tempo"}</small></span>
+            <span className={`selo ${volta ? "ambar" : "verde"}`}>{volta ? "Para retomar" : "Firme"}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Medidor } from "@/components/Medidor";
 import { Selo } from "@/components/Selo";
 import type { Aluno } from "@/lib/banco";
-import { nomeMateria } from "@/lib/conteudo";
+import { etapa, materias, nomeMateria } from "@/lib/conteudo";
 import { dias, pendencias, proximaFolha, type Item } from "@/lib/semana";
 
 export function VisaoAluno({ aluno, itens }: { aluno: Aluno; itens: Item[] }) {
@@ -11,7 +11,7 @@ export function VisaoAluno({ aluno, itens }: { aluno: Aluno; itens: Item[] }) {
   return (
     <>
       <h1>Oi, {aluno.nome}</h1>
-      {proxima ? <Proxima aluno={aluno} item={proxima} /> : <SemFolhas itens={itens} />}
+      {proxima ? <Proxima aluno={aluno} item={proxima} /> : <SemFolhas itens={itens} fimDoCiclo={materias.every((m) => etapa(aluno.semanas[m]).revisao)} />}
       <section className="cartao">
         <h2>Folhas da semana</h2>
         <Medidor feitas={feitas} total={itens.length} texto={`${feitas} de ${itens.length} feitas`} />
@@ -44,15 +44,15 @@ function Proxima({ aluno, item: { folha, s } }: { aluno: Aluno; item: Item }) {
 }
 
 /** Nada depende da criança agora: diz de quem é a vez. */
-function SemFolhas({ itens }: { itens: Item[] }) {
+function SemFolhas({ itens, fimDoCiclo }: { itens: Item[]; fimDoCiclo: boolean }) {
   const { corrigir } = pendencias(itens);
   const ajuda = itens.filter(({ s }) => s.estado === "travou");
   return (
     <section className="cartao proxima feito">
-      <h2>{itens.every(({ s }) => s.concluida) ? "Você passou em todas as folhas!" : "Sua parte está feita!"}</h2>
+      <h2>{!itens.every(({ s }) => s.concluida) ? "Sua parte está feita!" : fimDoCiclo ? "Você terminou o ciclo!" : "Você passou em todas as folhas!"}</h2>
       {corrigir.length > 0 && <p>{corrigir.length === 1 ? "Uma folha espera" : `${corrigir.length} folhas esperam`} a correção.</p>}
       {ajuda.length > 0 && <p>Peça ajuda a quem te acompanha com: {ajuda.map((i) => i.folha.titulo).join(", ")}.</p>}
-      {!corrigir.length && !ajuda.length && <p>Agora combine a próxima semana com quem te acompanha.</p>}
+      {!corrigir.length && !ajuda.length && <p>Agora combine os próximos passos com quem te acompanha.</p>}
     </section>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { registrar } from "@/lib/acoes";
+import { explicar } from "@/lib/avaliacao";
 import type { Folha } from "@/lib/conteudo";
-import { explicar } from "@/lib/semana";
 import { Cronometro } from "./Cronometro";
 import { Formula } from "./Formula";
 import { Formulario } from "./Formulario";
@@ -10,7 +10,7 @@ import { Selo } from "./Selo";
 
 type Props = {
   aluno: number; versao: number;
-  folha: Pick<Folha, "id" | "total" | "meta" | "precisaoMinima" | "tempoConta">;
+  folha: Pick<Folha, "id" | "total" | "meta" | "precisaoMinima" | "tempoConta" | "diagnostica">;
   data: string; minutos: number | null; observacao: string;
 };
 
@@ -89,7 +89,7 @@ export function RegistroResponsavel(props: Props & { respostas: string[] }) {
         <p className="menor suave dica-campo">Conte só o tempo da folha de papel, sem os aplicativos, e os acertos da primeira tentativa.</p>
         <fieldset>
           <legend>Marque as questões erradas</legend>
-          <p className="suave menor">Os acertos são contados sozinhos.</p>
+          <p className="suave menor">Os acertos são contados sozinhos. É pelas questões marcadas que o site sabe quais assuntos trazer de volta.</p>
           <button type="button" className="claro" onClick={() => marcar([])}>Acertou todas</button>
           <div className={`correcao ${respostas.some((r) => r.length > 26) ? "longa" : ""}`}>
             {respostas.map((r, i) => (
