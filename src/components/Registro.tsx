@@ -101,7 +101,7 @@ export function RegistroResponsavel(props: Props & { respostas: string[] }) {
             ))}
           </div>
         </fieldset>
-        <label>Observações<small>Opcional. Onde travou? Como estava o humor?</small><textarea name="observacao" rows={2} maxLength={1000} defaultValue={observacao} /></label>
+        <label>Observações<small>Opcional. Onde travou? A criança também lê o que você escrever aqui.</small><textarea name="observacao" rows={2} maxLength={1000} defaultValue={observacao} /></label>
         <div className="previa" role="status">
           {previa
             ? <><Selo estado={previa.resultado} /> <span><strong>{n} de {folha.total} em {minutos} min.</strong> {previa.frase}</span></>
