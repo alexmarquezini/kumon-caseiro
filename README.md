@@ -1,4 +1,4 @@
-# Kumon Caseiro
+# Folha a Folha
 
 Site para acompanhar um plano de estudos com folhas curtas, tempo marcado e avanço por domínio.
 
@@ -10,7 +10,7 @@ Site para acompanhar um plano de estudos com folhas curtas, tempo marcado e avan
 
 ## Publicar na Vercel
 
-1. Em [vercel.com/new](https://vercel.com/new), importe este repositório.
+1. Em [vercel.com/new](https://vercel.com/new), importe este repositório e, em **Project Name**, escreva `folha-a-folha`. Se já estiver em uso, escolha uma variação, mas sem "kumon": o endereço do site sai desse nome.
 2. Em **Environment Variables**, crie `CODIGO_CADASTRO` com um código longo. Quem tem o código pode criar conta de responsável.
 3. Publique. Depois, na aba **Storage** do projeto, crie um banco **Neon** no plano gratuito e conecte ao projeto. Isso preenche `DATABASE_URL`.
 4. Em **Deployments**, publique de novo (*Redeploy*). As tabelas são criadas durante a publicação.
