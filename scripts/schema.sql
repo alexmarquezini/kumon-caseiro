@@ -57,3 +57,10 @@ CREATE TABLE IF NOT EXISTS retomadas (
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (aluno_id, folha_id)
 );
+
+-- Pedidos recentes de entrada e cadastro por endereço de rede, para barrar tentativas em massa.
+CREATE TABLE IF NOT EXISTS limites (
+  chave TEXT PRIMARY KEY,
+  pedidos INTEGER NOT NULL,
+  expira_em TIMESTAMPTZ NOT NULL
+);

@@ -7,15 +7,21 @@ import { situacao, decidirSemana } from "./avaliacao";
 import { consultar, tentativasDe } from "./banco";
 import { acharFolha, acharSemana, folhasDaSemana, materias, type Materia } from "./conteudo";
 import { idRetomada } from "./conteudo/retomada";
-import { conferirSenha, gerarHash } from "./senha";
+import { passouDoLimite } from "./limite";
+import { conferirSenha, gerarHash, HASH_FALSO } from "./senha";
 import { abrirSessao, exigirAcesso, exigirResponsavel, fecharSessao } from "./sessao";
+import { dataValida, hoje } from "./site";
 
 export type Estado = { erro?: string; ok?: string };
 
-const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
+const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").replaceAll("\0", "").trim(); // o Postgres recusa o caractere nulo
 const ehRepetido = (e: unknown) => (e as { code?: string }).code === "23505";
 const LOGIN = /^[a-z0-9._@+-]{3,80}$/;
 const TENTATIVAS_LOGIN = 5;
+// Por endereço de rede, a cada 15 minutos. A folga no login é para uma família ou escola na mesma internet.
+const MAXIMO_ENTRAR = 30;
+const MAXIMO_CADASTRAR = 10;
+const MUITAS_TENTATIVAS = "Muitas tentativas seguidas. Espere 15 minutos e tente de novo.";
 
 function validarConta(nome: string, login: string, senha: string, minimo: number) {
   if (!nome || nome.length > 60) return "Escreva um nome com até 60 letras.";
@@ -26,6 +32,7 @@ function validarConta(nome: string, login: string, senha: string, minimo: number
 export async function entrar(_: Estado, f: FormData): Promise<Estado> {
   const login = texto(f, "login").toLowerCase();
   const senha = String(f.get("senha") ?? "");
+  if (await passouDoLimite("entrar", MAXIMO_ENTRAR)) return { erro: MUITAS_TENTATIVAS };
   // Conta a tentativa antes de conferir a senha, para pedidos simultâneos não escaparem do limite.
   const [u] = await consultar<{ id: number; senha_hash: string }>(
     `UPDATE usuarios SET
@@ -33,7 +40,9 @@ export async function entrar(_: Estado, f: FormData): Promise<Estado> {
        bloqueado_ate = CASE WHEN falhas + 1 = $2 THEN now() + interval '5 minutes' END
      WHERE login = $1 AND (bloqueado_ate IS NULL OR bloqueado_ate < now())
      RETURNING id, senha_hash`, [login, TENTATIVAS_LOGIN]);
-  if (!u || !(await conferirSenha(senha, u.senha_hash)))
+  // Sem conta, confere contra um hash falso: o tempo de resposta não revela quais logins existem.
+  const confere = await conferirSenha(senha, u?.senha_hash ?? HASH_FALSO);
+  if (!u || !confere)
     return { erro: "Login ou senha não conferem. Depois de 5 erros, a conta espera 5 minutos." };
   await consultar("UPDATE usuarios SET falhas = 0, bloqueado_ate = NULL WHERE id = $1", [u.id]);
   await abrirSessao(u.id);
@@ -43,6 +52,7 @@ export async function entrar(_: Estado, f: FormData): Promise<Estado> {
 export async function cadastrar(_: Estado, f: FormData): Promise<Estado> {
   const esperado = process.env.CODIGO_CADASTRO;
   if (!esperado) return { erro: "O cadastro está fechado: falta definir CODIGO_CADASTRO no servidor." };
+  if (await passouDoLimite("cadastrar", MAXIMO_CADASTRAR)) return { erro: MUITAS_TENTATIVAS };
   const h = (t: string) => createHash("sha256").update(t).digest();
   if (!timingSafeEqual(h(texto(f, "codigo")), h(esperado.trim()))) return { erro: "Código de convite incorreto." };
 
@@ -111,7 +121,7 @@ export async function registrar(_: Estado, f: FormData): Promise<Estado> {
   if (!folha) return { erro: "Folha não encontrada." };
 
   const data = texto(f, "data");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data))) return { erro: "Informe a data." };
+  if (!dataValida(data) || data > hoje()) return { erro: "Informe uma data válida, até hoje." };
   const minutos = Number(texto(f, "minutos"));
   if (!Number.isInteger(minutos) || minutos < 1 || minutos > 600) return { erro: "Informe o tempo em minutos, de 1 a 600." };
 
@@ -132,19 +142,24 @@ export async function registrar(_: Estado, f: FormData): Promise<Estado> {
   if (!ehResponsavel && tentativas.some((t) => t.versao === versao && t.acertos !== null))
     return { erro: "Esta folha já foi corrigida. Recarregue a página." };
 
-  await consultar(
+  // O WHERE repete a regra do aluno no banco: uma correção salva neste mesmo instante não é apagada.
+  const salvas = await consultar(
     `INSERT INTO tentativas (aluno_id, folha_id, versao, data, minutos, acertos, total, erradas, observacao)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (aluno_id, folha_id, versao) DO UPDATE SET
-       data = excluded.data, minutos = excluded.minutos, acertos = excluded.acertos, erradas = excluded.erradas, observacao = excluded.observacao`,
-    [aluno.id, folha.id, versao, data, minutos, acertos, folha.total, erradas, texto(f, "observacao").slice(0, 1000) || null]);
+       data = excluded.data, minutos = excluded.minutos, acertos = excluded.acertos, erradas = excluded.erradas, observacao = excluded.observacao
+     WHERE $10 OR tentativas.acertos IS NULL
+     RETURNING id`,
+    [aluno.id, folha.id, versao, data, minutos, acertos, folha.total, erradas, texto(f, "observacao").slice(0, 1000) || null, ehResponsavel]);
+  if (!salvas.length) return { erro: "Esta folha já foi corrigida. Recarregue a página." };
   revalidatePath(`/aluno/${aluno.id}`, "layout");
   redirect(`/aluno/${aluno.id}?salvo=${folha.id}`);
 }
 
 export async function apagarTentativa(f: FormData) {
   const { aluno, ehResponsavel } = await exigirAcesso(texto(f, "aluno"));
-  if (ehResponsavel) await consultar("DELETE FROM tentativas WHERE id = $1 AND aluno_id = $2", [Number(f.get("tentativa")), aluno.id]);
+  // Comparado como texto: um id inválido só não encontra nada.
+  if (ehResponsavel) await consultar("DELETE FROM tentativas WHERE id::text = $1 AND aluno_id = $2", [texto(f, "tentativa"), aluno.id]);
   revalidatePath(`/aluno/${aluno.id}/progresso`);
 }
 
