@@ -1,0 +1,39 @@
+# Kumon Caseiro
+
+Site para acompanhar um plano de estudos com folhas curtas, tempo marcado e avanço por domínio.
+
+- O responsável cria o acesso da criança, imprime as folhas em PDF, corrige com o gabarito e registra o resultado.
+- A criança entra com o próprio login, baixa as folhas, usa o cronômetro e registra o tempo. Ela não vê o gabarito.
+- O site diz se é hora de avançar ou o que repetir. Em Matemática, cada repetição vem com números novos.
+
+**Este repositório é público.** Nomes, resultados e observações ficam só no banco de dados. Não coloque dados de crianças no código.
+
+## Publicar na Vercel
+
+1. Em [vercel.com/new](https://vercel.com/new), importe este repositório.
+2. Em **Environment Variables**, crie `CODIGO_CADASTRO` com um código longo. Quem tem o código pode criar conta de responsável.
+3. Publique. Depois, na aba **Storage** do projeto, crie um banco **Neon** no plano gratuito e conecte ao projeto. Isso preenche `DATABASE_URL`.
+4. Em **Deployments**, publique de novo (*Redeploy*). As tabelas são criadas durante a publicação.
+5. Abra `/cadastro` no endereço do site e crie a sua conta com o código.
+
+## Rodar no computador
+
+Precisa de Node 22 e Postgres. Copie `.env.example` para `.env.local` e preencha.
+
+```bash
+npm install
+node --env-file=.env.local scripts/migrar.mjs
+npm run dev
+npm test
+```
+
+## Onde mudar cada coisa
+
+| O quê | Onde |
+| --- | --- |
+| Limites para repetir ou avançar | `src/lib/avaliacao.ts` |
+| Folhas de Matemática e metas de tempo | `src/lib/conteudo/matematica.ts` |
+| Folhas de Português | `src/lib/conteudo/portugues.ts` |
+| Nome do site | `src/lib/site.ts` |
+
+A versão impressa de uma folha é recriada a partir do código. Mudar um gerador ou a ordem das questões muda as folhas de Matemática já impressas, e o gabarito delas deixa de bater. Prefira criar folhas novas.
