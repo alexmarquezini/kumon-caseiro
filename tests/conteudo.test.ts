@@ -52,6 +52,18 @@ describe("folhas", () => {
   });
 });
 
+describe("Inglês", () => {
+  it("cobra cada palavra da lista uma vez e muda a ordem na repetição", () => {
+    for (const f of trilhas.ingles.map((s) => s.folhas[0])) {
+      const [a, b] = f.blocos(1);
+      const lista = a.texto!.paragrafos[0].slice(0, -1).split(";  ").map((p) => p.split(" = ")[0]);
+      const cobradas = [...a.questoes, ...b.questoes].map((q) => q.resposta.toLowerCase());
+      expect(cobradas.sort()).toEqual(lista.sort());
+      expect(f.blocos(2)).not.toEqual(f.blocos(1));
+    }
+  });
+});
+
 describe("contas", () => {
   it("calcula da esquerda para a direita", () => expect(conta("230 - 45 + 18").resposta).toBe("203"));
   it("mostra a forma irredutível da soma", () => {

@@ -124,8 +124,6 @@ function cabecalho(e: Escritor, f: Fontes, { folha, versao }: Pedido, aluno: str
 function tituloBloco(e: Escritor, f: Fontes, b: Bloco) {
   e.garantir(80);
   e.y -= 12;
-  if (b.titulo) e.paragrafo(b.titulo, 12, { fonte: f.negrito });
-  if (b.instrucao) e.paragrafo(b.instrucao, 10, { cor: SUAVE });
   if (b.texto) {
     e.paragrafo(b.texto.titulo, 13, { fonte: f.negrito });
     for (const p of b.texto.paragrafos) {
@@ -134,15 +132,21 @@ function tituloBloco(e: Escritor, f: Fontes, b: Bloco) {
     }
     e.y -= 8;
   }
+  if (b.titulo) e.paragrafo(b.titulo, 12, { fonte: f.negrito });
+  if (b.instrucao) e.paragrafo(b.instrucao, 10, { cor: SUAVE });
 }
 
 const escrita = (b: Bloco) => b.questoes.some((q) => q.linhas || q.alternativas);
+
+const alturaDoTexto = (e: Escritor, t: NonNullable<Bloco["texto"]>) =>
+  26 + t.paragrafos.reduce((h, p) => h + 4 + e.quebrar(p, LARGURA, 11.5).length * 11.5 * 1.55, 0);
 
 /** Estica ou aperta as linhas para a folha ocupar uma página, com o máximo de espaço para as contas. */
 function escalaDasLinhas(e: Escritor, blocos: Bloco[]) {
   const linhas = blocos.reduce((h, b) => h + Math.ceil(b.questoes.length / b.colunas) * (b.altura ?? 40), 0);
   const titulos = blocos.reduce((h, b) => h + 12 + (b.titulo ? 17 : 0) + (b.instrucao ? 28 : 0), 0);
-  const livre = e.y - MARGEM - 18 - titulos;
+  const textos = blocos.reduce((h, b) => h + (b.texto ? alturaDoTexto(e, b.texto) : 0), 0);
+  const livre = e.y - MARGEM - 18 - titulos - textos;
   return Math.min(1.45, Math.max(0.75, livre / linhas));
 }
 
