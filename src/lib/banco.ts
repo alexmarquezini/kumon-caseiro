@@ -19,10 +19,10 @@ export async function consultar<T extends pg.QueryResultRow>(sql: string, valore
 
 export type Aluno = { id: number; nome: string; login: string; serie: string | null; semanas: Record<Materia, number> };
 
-type LinhaAluno = { id: number; nome: string; login: string; serie: string | null; semana_matematica: number; semana_portugues: number };
+type LinhaAluno = { id: number; nome: string; login: string; serie: string | null; semana_matematica: number; semana_portugues: number; semana_ingles: number };
 const paraAluno = (l: LinhaAluno): Aluno => ({
   id: l.id, nome: l.nome, login: l.login, serie: l.serie,
-  semanas: { matematica: l.semana_matematica, portugues: l.semana_portugues },
+  semanas: { matematica: l.semana_matematica, portugues: l.semana_portugues, ingles: l.semana_ingles },
 });
 
 export const alunosDe = async (responsavelId: number) =>

@@ -6,6 +6,12 @@ import { tentativasDe, type Aluno } from "@/lib/banco";
 import { acharSemana, materias, nomeMateria, trilhas, type Materia, type Semana } from "@/lib/conteudo";
 import { exigirAcesso } from "@/lib/sessao";
 
+const repeticao: Record<Materia, string> = {
+  matematica: "A nova versão traz outros números, com a mesma dificuldade.",
+  portugues: "A folha é a mesma: vale reler com calma.",
+  ingles: "As questões são as mesmas, em outra ordem: releia a lista e a dica antes.",
+};
+
 export default async function PaginaAluno({ params }: { params: Promise<{ id: string }> }) {
   const { aluno, ehResponsavel } = await exigirAcesso((await params).id);
   const tentativas = await tentativasDe(aluno.id);
@@ -109,7 +115,7 @@ function TextoDecisao({ decisao, aluno, materia, semana, situacoes, ehResponsave
       )}
       {decisao === "em-andamento" && <p><strong>{feitas} de {situacoes.length} folhas concluídas.</strong> A decisão da semana sai quando todas estiverem corrigidas.</p>}
       {decisao === "repetir" && (
-        <p><strong>Continue nesta semana, só com o que falta:</strong> {nomes((s) => !s.concluida)}. {materia === "matematica" ? "A nova versão traz outros números, com a mesma dificuldade." : "A folha é a mesma: vale reler com calma."}</p>
+        <p><strong>Continue nesta semana, só com o que falta:</strong> {nomes((s) => !s.concluida)}. {repeticao[materia]}</p>
       )}
       {decisao === "mudar" && (
         <p><strong>Pare de repetir por enquanto:</strong> {nomes((s) => s.estado === "travou")}. Depois de três tentativas, o caminho é explicar de outro jeito, com desenho ou material concreto, ou voltar um passo.</p>

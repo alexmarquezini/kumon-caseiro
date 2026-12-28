@@ -22,7 +22,7 @@ export type Bloco = {
   questoes: Questao[];
 };
 
-export type Materia = "matematica" | "portugues";
+export type Materia = "matematica" | "portugues" | "ingles";
 export type Dia = "Segunda" | "Terça" | "Quarta" | "Quinta" | "Sexta";
 
 export type Folha = {

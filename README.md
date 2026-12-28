@@ -34,6 +34,7 @@ npm test
 | Limites para repetir ou avançar | `src/lib/avaliacao.ts` |
 | Folhas de Matemática e metas de tempo | `src/lib/conteudo/matematica.ts` |
 | Folhas de Português | `src/lib/conteudo/portugues.ts` |
+| Folhas de Inglês | `src/lib/conteudo/ingles.ts` |
 | Nome do site | `src/lib/site.ts` |
 
 A versão impressa de uma folha é recriada a partir do código. Mudar um gerador ou a ordem das questões muda as folhas de Matemática já impressas, e o gabarito delas deixa de bater. Prefira criar folhas novas.

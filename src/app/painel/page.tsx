@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Formulario } from "@/components/Formulario";
 import { criarAluno, excluirAluno, trocarSenhaAluno } from "@/lib/acoes";
 import { alunosDe } from "@/lib/banco";
+import { materias, nomeMateria } from "@/lib/conteudo";
 import { exigirResponsavel } from "@/lib/sessao";
 
 export default async function Painel() {
@@ -16,7 +17,7 @@ export default async function Painel() {
             {alunos.map((a) => (
               <li key={a.id} style={a === alunos[0] ? { borderTop: 0 } : undefined}>
                 <h2>{a.nome}</h2>
-                <p className="suave">{a.serie && `${a.serie}. `}Matemática na semana {a.semanas.matematica}, Português na semana {a.semanas.portugues}.</p>
+                <p className="suave">{a.serie && `${a.serie}. `}{materias.map((m) => `${nomeMateria[m]} na semana ${a.semanas[m]}`).join(", ")}.</p>
                 <div className="acoes">
                   <Link className="botao" href={`/aluno/${a.id}`}>Ver a semana</Link>
                   <Link className="botao claro" href={`/aluno/${a.id}/progresso`}>Ver o progresso</Link>

@@ -12,7 +12,7 @@ export default async function ComoFunciona() {
       <section className="cartao">
         <h2>A rotina</h2>
         <ol>
-          <li>Imprima as folhas da semana. São de 10 a 20 minutos por dia.</li>
+          <li>Imprima as folhas da semana. Cada uma leva de 5 a 20 minutos.</li>
           <li>Resolva no papel, com o relógio à vista. Travou por mais de 1 minuto? Circule e siga em frente.</li>
           <li>Corrija no mesmo dia. O que errou, refaça na hora, até ficar 100%.</li>
           <li>Registre o tempo e os acertos da primeira tentativa, sem contar o que foi refeito.</li>
@@ -20,7 +20,7 @@ export default async function ComoFunciona() {
       </section>
       <section className="cartao">
         <h2>Repetir ou evoluir</h2>
-        <p>Cada folha é avaliada sozinha. A semana avança quando todas passam, e só se repete o que faltou. Matemática e Português avançam separadamente.</p>
+        <p>Cada folha é avaliada sozinha. A semana avança quando todas passam, e só se repete o que faltou. Cada matéria avança separadamente.</p>
         <div className="rolagem">
           <table>
             <thead><tr><th>Avaliação</th><th>Quando acontece</th></tr></thead>
@@ -33,7 +33,7 @@ export default async function ComoFunciona() {
             </tbody>
           </table>
         </div>
-        <p style={{ marginTop: ".75rem" }}>Em Português o tempo não impede o avanço. Na interpretação de texto, 4 acertos em 5 já passam.</p>
+        <p style={{ marginTop: ".75rem" }}>Em Português e Inglês o tempo não impede o avanço. Na interpretação de texto, 4 acertos em 5 já passam.</p>
         <p className="suave">Estes limites são uma escolha deste site. O Kumon olha tempo e acertos juntos, mas não publica um corte exato.</p>
       </section>
     </>

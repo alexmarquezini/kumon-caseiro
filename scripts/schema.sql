@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK ((papel = 'aluno') = (responsavel_id IS NOT NULL))
 );
+-- Matérias incluídas depois da primeira publicação.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS semana_ingles INTEGER NOT NULL DEFAULT 1;
 CREATE INDEX IF NOT EXISTS usuarios_responsavel ON usuarios (responsavel_id);
 
 CREATE TABLE IF NOT EXISTS sessoes (

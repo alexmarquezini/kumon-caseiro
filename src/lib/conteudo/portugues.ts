@@ -1,34 +1,20 @@
+import { aberta, bloco, escolha, folhaDeLingua, q } from "./linguagem";
 import type { Bloco, Folha, Questao, Semana } from "./tipos";
 
 // Em Português as repetições usam a mesma folha: refazer o texto com calma faz parte do treino.
 
-const q = (enunciado: string, resposta: string): Questao => ({ enunciado, resposta });
-const aberta = (enunciado: string, resposta: string, linhas = 2): Questao => ({ enunciado, resposta, linhas });
-const escolha = (enunciado: string, alternativas: string[], resposta: string): Questao => ({ enunciado, alternativas, resposta });
-
-const comum = (semana: number, letra: string, blocos: Bloco[]) => ({
-  id: `p${semana}-${letra}`,
-  materia: "portugues" as const,
-  semana,
-  tempoConta: false,
-  total: blocos.reduce((t, b) => t + b.questoes.length, 0),
-  blocos: () => blocos,
-});
-
 const ortografia = (semana: number, titulo: string, dica: string, blocos: Bloco[]): Folha => ({
-  ...comum(semana, "a", blocos), dia: "Terça", titulo, dica, meta: [5, 8], precisaoMinima: 0.9,
+  ...folhaDeLingua("portugues", semana, "a", blocos), dia: "Terça", titulo, dica, meta: [5, 8], precisaoMinima: 0.9,
 });
 
 const leitura = (semana: number, titulo: string, paragrafos: string[], questoes: Questao[]): Folha => ({
-  ...comum(semana, "b", [{ colunas: 1, texto: { titulo, paragrafos }, questoes }]),
+  ...folhaDeLingua("portugues", semana, "b", [{ colunas: 1, texto: { titulo, paragrafos }, questoes }]),
   dia: "Quinta",
   titulo: `Interpretação: ${titulo}`,
   dica: "Leia a pergunta, volte ao texto, sublinhe onde está a resposta e só então escreva. Curto e direto.",
   meta: [10, 15],
   precisaoMinima: 0.8,
 });
-
-const bloco = (titulo: string, instrucao: string | undefined, ...questoes: Questao[]): Bloco => ({ titulo, instrucao, colunas: 1, altura: 30, questoes });
 
 export const portugues: Semana[] = [
   {

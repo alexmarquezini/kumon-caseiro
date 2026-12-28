@@ -156,7 +156,7 @@ export async function mudarSemana(f: FormData) {
   if (ehResponsavel && semana && acharSemana(materia, para) && Math.abs(para - de) === 1) {
     const todas = await tentativasDe(aluno.id);
     const manual = para < de || decidirSemana(semana.folhas.map((x) => situacao(x, todas))) !== "avancar";
-    const coluna = materia === "matematica" ? "semana_matematica" : "semana_portugues";
+    const coluna = `semana_${materia}`; // materia já foi conferida contra a lista fixa
     const mudou = await consultar(`UPDATE usuarios SET ${coluna} = $3 WHERE id = $1 AND ${coluna} = $2 RETURNING id`, [aluno.id, de, para]);
     if (mudou.length)
       await consultar("INSERT INTO avancos (aluno_id, materia, de_semana, para_semana, manual) VALUES ($1, $2, $3, $4, $5)", [aluno.id, materia, de, para, manual]);
