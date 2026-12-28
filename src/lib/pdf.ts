@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { nomeMateria, type Bloco, type Folha } from "./conteudo";
+import { nomeCompleto, nomeMateria, type Bloco, type Folha } from "./conteudo";
 import { lerMarcacao } from "./marcacao";
 import { FOLHA, HASTE } from "./marca";
 import { NOME_SITE } from "./site";
@@ -112,7 +112,7 @@ function marca(e: Escritor, f: Fontes) {
 
 function cabecalho(e: Escritor, f: Fontes, { folha, versao }: Pedido, aluno: string, gabarito: boolean) {
   marca(e, f);
-  const etiqueta = `${nomeMateria[folha.materia]}  ·  Semana ${folha.semana}  ·  ${folha.dia}  ·  Versão ${versao}`;
+  const etiqueta = `${nomeMateria[folha.materia]}  ·  ${nomeCompleto(folha.semana)}  ·  ${folha.dia}  ·  Versão ${versao}`;
   e.paragrafo(etiqueta, 9.5, { cor: AZUL, fonte: f.negrito });
   e.y -= 2;
   e.paragrafo(gabarito ? `Gabarito: ${folha.titulo}` : folha.titulo, 18, { fonte: f.negrito });
@@ -225,11 +225,11 @@ export async function gerarPdf(pedidos: Pedido[], aluno: string, gabarito: boole
 
   for (const pedido of pedidos) {
     const { folha, versao } = pedido;
-    const e = new Escritor(doc, f, `Semana ${folha.semana}, ${folha.titulo}, versão ${versao}${gabarito ? " (gabarito)" : ""}`);
+    const e = new Escritor(doc, f, `${nomeCompleto(folha.semana)}, ${folha.titulo}, versão ${versao}${gabarito ? " (gabarito)" : ""}`);
     cabecalho(e, f, pedido, nome, gabarito);
     let numero = 1;
     const blocos = folha.blocos(versao);
-    const escala = blocos.some(escrita) ? 1 : escalaDasLinhas(e, blocos);
+    const escala = folha.diagnostica || blocos.some(escrita) ? 1 : escalaDasLinhas(e, blocos);
     for (const b of blocos) {
       if (gabarito) {
         e.garantir(50);
@@ -237,6 +237,7 @@ export async function gerarPdf(pedidos: Pedido[], aluno: string, gabarito: boole
         if (b.titulo) e.paragrafo(b.titulo, 11, { fonte: f.negrito });
         gabaritoDoBloco(e, f, b, numero);
       } else {
+        if (b.novaPagina) e.novaPagina();
         tituloBloco(e, f, b);
         if (escrita(b)) questoesEscritas(e, f, b, numero);
         else questoesEmGrade(e, f, b, numero, escala);

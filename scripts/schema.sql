@@ -48,3 +48,12 @@ CREATE TABLE IF NOT EXISTS avancos (
   manual BOOLEAN NOT NULL,
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Assuntos que voltam para cada aluno, decididos quando a semana começa.
+CREATE TABLE IF NOT EXISTS retomadas (
+  aluno_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  folha_id TEXT NOT NULL,
+  assuntos TEXT[] NOT NULL,
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (aluno_id, folha_id)
+);

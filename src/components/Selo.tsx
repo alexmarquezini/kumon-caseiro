@@ -10,6 +10,7 @@ export const rotulos: Record<Estado, [texto: string, cor: string, icone: Icone]>
   passou: ["Passou devagar", "verde", "certo"],
   repetir: ["Repetir", "ambar", "volta"],
   reforcar: ["Explicar e repetir", "ambar", "ajuda"],
+  revisada: ["Revisão feita", "verde", "certo"],
   travou: ["Voltar um passo", "vermelho", "ajuda"],
 };
 

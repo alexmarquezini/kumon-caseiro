@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { avaliar, type Tentativa } from "../src/lib/avaliacao";
+import { avaliar, explicar, type Tentativa } from "../src/lib/avaliacao";
 import { acharFolha, acharSemana } from "../src/lib/conteudo";
-import { dataRelativa, dias, explicar, itensDaSemana, pendencias, proximaFolha, ritmo } from "../src/lib/semana";
+import { dataRelativa, dias, itensDaSemana, pendencias, proximaFolha, ritmo } from "../src/lib/semana";
 
-const semanas = { matematica: 1, portugues: 1, ingles: 1 };
+const trilha = { semanas: { matematica: 1, portugues: 1, ingles: 1 }, retomadas: {} };
 let id = 0;
 const t = (folhaId: string, acertos: number | null, extra: Partial<Tentativa> = {}): Tentativa => ({
   id: ++id, folhaId, versao: 1, data: "2026-03-10", minutos: 5, acertos, total: acharFolha(folhaId)!.total, erradas: [], observacao: null, ...extra,
 });
-const itens = itensDaSemana(semanas, []);
+const itens = itensDaSemana(trilha, []);
 
 describe("itensDaSemana", () => {
   it("junta as matérias na ordem dos dias", () => {
@@ -22,31 +22,33 @@ describe("proximaFolha", () => {
   const [a, b] = itens.map((i) => i.folha);
   const todas = (acertos: (total: number) => number | null) => itens.map(({ folha: f }) => t(f.id, acertos(f.total)));
   it("começa pela primeira da semana", () => expect(proximaFolha(itens)?.folha.id).toBe(a.id));
-  it("pula a que espera correção", () => expect(proximaFolha(itensDaSemana(semanas, [t(a.id, null)]))?.folha.id).toBe(b.id));
+  it("pula a que espera correção", () => expect(proximaFolha(itensDaSemana(trilha, [t(a.id, null)]))?.folha.id).toBe(b.id));
   it("deixa a repetição para depois das inéditas", () => {
-    expect(proximaFolha(itensDaSemana(semanas, [t(a.id, 0)]))?.folha.id).toBe(b.id);
+    expect(proximaFolha(itensDaSemana(trilha, [t(a.id, 0)]))?.folha.id).toBe(b.id);
     const soFaltaRepetir = todas((n) => n).map((x) => (x.folhaId === a.id ? { ...x, acertos: 0 } : x));
-    expect(proximaFolha(itensDaSemana(semanas, soFaltaRepetir))?.folha.id).toBe(a.id);
+    expect(proximaFolha(itensDaSemana(trilha, soFaltaRepetir))?.folha.id).toBe(a.id);
   });
   it("não sugere folha travada, entregue nem concluída", () => {
-    expect(proximaFolha(itensDaSemana(semanas, todas(() => null)))).toBeUndefined();
-    expect(proximaFolha(itensDaSemana(semanas, todas((n) => n)))).toBeUndefined();
+    expect(proximaFolha(itensDaSemana(trilha, todas(() => null)))).toBeUndefined();
+    expect(proximaFolha(itensDaSemana(trilha, todas((n) => n)))).toBeUndefined();
     const travada = todas((n) => n).filter((x) => x.folhaId !== a.id).concat([1, 2, 3].map((versao) => t(a.id, 0, { versao })));
-    expect(proximaFolha(itensDaSemana(semanas, travada))).toBeUndefined();
-    expect(pendencias(itensDaSemana(semanas, travada)).ajudar.map((i) => i.folha.id)).toEqual([a.id]);
+    expect(proximaFolha(itensDaSemana(trilha, travada))).toBeUndefined();
+    expect(pendencias(itensDaSemana(trilha, travada)).ajudar.map((i) => i.folha.id)).toEqual([a.id]);
   });
 });
 
 describe("pendencias", () => {
   it("separa o que corrigir e o que pode avançar", () => {
     const mat = acharSemana("matematica", 1)!.folhas.map((f) => t(f.id, f.total));
-    const p = pendencias(itensDaSemana(semanas, [...mat, t("p1-a", null)]));
+    const p = pendencias(itensDaSemana(trilha, [...mat, t("p1-a", null)]));
     expect(p.avancar).toEqual(["matematica"]);
     expect(p.corrigir.map((i) => i.folha.id)).toEqual(["p1-a"]);
   });
-  it("não pede avanço na última semana da trilha", () => {
-    const mat = acharSemana("matematica", 6)!.folhas.map((f) => t(f.id, f.total));
-    expect(pendencias(itensDaSemana({ ...semanas, matematica: 6 }, mat)).avancar).toEqual([]);
+  it("da semana 6 vai para a revisão, e dela não passa enquanto não houver outro ciclo", () => {
+    const avancar = (n: number) => pendencias(itensDaSemana({ ...trilha, semanas: { ...trilha.semanas, matematica: n } },
+      acharSemana("matematica", n)!.folhas.map((f) => t(f.id, f.total)))).avancar;
+    expect(avancar(6)).toEqual(["matematica"]);
+    expect(avancar(7)).toEqual([]);
   });
 });
 
