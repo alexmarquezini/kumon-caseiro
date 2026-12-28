@@ -1,6 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { nomeCompleto, nomeMateria, type Bloco, type Folha } from "./conteudo";
 import { lerMarcacao } from "./marcacao";
+import { FOLHA, HASTE } from "./marca";
+import { NOME_SITE } from "./site";
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGEM = 46;
@@ -8,7 +10,8 @@ const LARGURA = A4[0] - 2 * MARGEM;
 const TINTA = rgb(0.1, 0.13, 0.2);
 const SUAVE = rgb(0.4, 0.44, 0.52);
 const LINHA = rgb(0.72, 0.76, 0.83);
-const AZUL = rgb(0.12, 0.31, 0.66);
+const AZUL = rgb(0.122, 0.239, 0.549);
+const VERDE = rgb(0.184, 0.62, 0.345);
 
 type Fontes = { normal: PDFFont; negrito: PDFFont };
 export type Pedido = { folha: Folha; versao: number };
@@ -96,7 +99,19 @@ class Escritor {
   }
 }
 
+/** Símbolo e nome no canto direito, na altura da etiqueta. Não ocupa espaço da folha. */
+function marca(e: Escritor, f: Fontes) {
+  const nome = imprimivel(f.negrito, NOME_SITE);
+  const x = MARGEM + LARGURA - f.negrito.widthOfTextAtSize(nome, 10);
+  const topo = A4[1] - MARGEM + 5;
+  const escala = 0.36;
+  for (const [d, color] of [[HASTE, AZUL], [FOLHA, VERDE]] as const)
+    e.pagina.drawSvgPath(d, { x: x - 25, y: topo, scale: escala, color });
+  e.pagina.drawText(nome, { x, y: topo - 15.5, size: 10, font: f.negrito, color: AZUL });
+}
+
 function cabecalho(e: Escritor, f: Fontes, { folha, versao }: Pedido, aluno: string, gabarito: boolean) {
+  marca(e, f);
   const etiqueta = `${nomeMateria[folha.materia]}  ·  ${nomeCompleto(folha.semana)}  ·  ${folha.dia}  ·  Versão ${versao}`;
   e.paragrafo(etiqueta, 9.5, { cor: AZUL, fonte: f.negrito });
   e.y -= 2;

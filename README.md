@@ -40,5 +40,9 @@ npm test
 | Questões extras das retomadas de Português e Inglês | `src/lib/conteudo/extras.ts` |
 | Folhas de revisão do fim do ciclo | `src/lib/conteudo/revisao.ts` |
 | Nome do site | `src/lib/site.ts` |
+| Símbolo e lema | `src/lib/marca.ts` |
+| Cores | variáveis no topo de `src/app/globals.css` |
 
 A versão impressa de uma folha é recriada a partir do código. Mudar um gerador ou a ordem das questões muda as folhas de Matemática já impressas, e o gabarito delas deixa de bater. Prefira criar folhas novas. O mesmo vale para as folhas de retomada e de revisão.
+
+O símbolo e o nome também estão desenhados nos ícones (`src/app/icon.svg`, `favicon.ico`, `apple-icon.png`, `public/`) e na imagem que aparece ao compartilhar o link (`src/app/opengraph-image.png`). Se o nome ou o símbolo mudar, refaça esses arquivos.
