@@ -137,7 +137,7 @@ export async function registrar(_: Estado, f: FormData): Promise<Estado> {
        data = excluded.data, minutos = excluded.minutos, acertos = excluded.acertos, erradas = excluded.erradas, observacao = excluded.observacao`,
     [aluno.id, folha.id, versao, data, minutos, acertos, folha.total, erradas, texto(f, "observacao").slice(0, 1000) || null]);
   revalidatePath(`/aluno/${aluno.id}`, "layout");
-  redirect(`/aluno/${aluno.id}#${folha.id}`);
+  redirect(`/aluno/${aluno.id}?salvo=${folha.id}`);
 }
 
 export async function apagarTentativa(f: FormData) {
@@ -162,4 +162,5 @@ export async function mudarSemana(f: FormData) {
       await consultar("INSERT INTO avancos (aluno_id, materia, de_semana, para_semana, manual) VALUES ($1, $2, $3, $4, $5)", [aluno.id, materia, de, para, manual]);
   }
   revalidatePath(`/aluno/${aluno.id}`);
+  revalidatePath("/painel");
 }

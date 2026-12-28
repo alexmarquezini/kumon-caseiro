@@ -1,98 +1,113 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { registrar } from "@/lib/acoes";
+import type { Folha } from "@/lib/conteudo";
+import { explicar } from "@/lib/semana";
+import { Cronometro } from "./Cronometro";
 import { Formula } from "./Formula";
 import { Formulario } from "./Formulario";
+import { Selo } from "./Selo";
 
 type Props = {
-  aluno: number; folha: string; versao: number; total: number;
+  aluno: number; versao: number;
+  folha: Pick<Folha, "id" | "total" | "meta" | "precisaoMinima" | "tempoConta">;
   data: string; minutos: number | null; observacao: string;
-  /** Presente só para quem corrige. */
-  respostas: string[] | null;
 };
 
-export function Registro({ aluno, folha, versao, total, data, minutos: inicial, observacao, respostas }: Props) {
-  const [minutos, setMinutos] = useState(inicial?.toString() ?? "");
-  const [erradas, setErradas] = useState<number[]>([]);
-  const [acertos, setAcertos] = useState("");
-
-  const marcar = (n: number, errada: boolean) => {
-    const novas = errada ? [...erradas, n] : erradas.filter((e) => e !== n);
-    setErradas(novas);
-    setAcertos(String(total - novas.length));
-  };
-
+function Ocultos({ aluno, folha, versao }: Pick<Props, "aluno" | "folha" | "versao">) {
   return (
     <>
-      {!respostas && inicial === null && <Cronometro chave={`cronometro:${aluno}:${folha}:${versao}`} aoParar={(m) => setMinutos(String(m))} />}
-      <section className="cartao">
-        <h2>{respostas ? "Resultado" : "Quando terminar"}</h2>
-        <Formulario acao={registrar} botao={respostas ? "Salvar resultado" : "Salvar tempo"}>
-          <input type="hidden" name="aluno" value={aluno} />
-          <input type="hidden" name="folha" value={folha} />
-          <input type="hidden" name="versao" value={versao} />
-          <div className="campos">
-            <label>Data<input type="date" name="data" defaultValue={data} required /></label>
-            <label>Minutos na folha<input type="number" name="minutos" inputMode="numeric" min={1} max={600} value={minutos} onChange={(e) => setMinutos(e.target.value)} required /></label>
-            {respostas && (
-              <label>Acertos, de {total}<input type="number" name="acertos" inputMode="numeric" min={0} max={total} value={acertos} onChange={(e) => { setAcertos(e.target.value); setErradas([]); }} required /></label>
-            )}
-          </div>
-          <p className="menor suave" style={{ marginTop: ".5rem" }}>Conte só o tempo da folha de papel, sem os aplicativos.</p>
-          {respostas && (
-            <>
-              <h3 style={{ marginTop: "1.25rem" }}>Gabarito</h3>
-              <p className="suave menor">Marque as questões erradas e os acertos são contados sozinhos. Tudo certo? <button type="button" className="link" style={{ minHeight: 0 }} onClick={() => { setErradas([]); setAcertos(String(total)); }}>Acertou todas</button></p>
-              <div className={`correcao ${respostas.some((r) => r.length > 26) ? "longa" : ""}`}>
-                {respostas.map((r, i) => (
-                  <label key={i}>
-                    <input type="checkbox" name="erradas" value={i + 1} aria-label={`Questão ${i + 1} errada`} checked={erradas.includes(i + 1)} onChange={(e) => marcar(i + 1, e.target.checked)} />
-                    <span>{i + 1})</span>
-                    <span><Formula>{r}</Formula></span>
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
-          <label>Observações<small>Opcional. Onde travou? Como estava o humor?</small><textarea name="observacao" rows={2} maxLength={1000} defaultValue={observacao} /></label>
-        </Formulario>
-      </section>
+      <input type="hidden" name="aluno" value={aluno} />
+      <input type="hidden" name="folha" value={folha.id} />
+      <input type="hidden" name="versao" value={versao} />
     </>
   );
 }
 
-/** O início fica guardado no aparelho: recarregar a página ou bloquear a tela não perde a contagem. */
-function Cronometro({ chave, aoParar }: { chave: string; aoParar: (minutos: number) => void }) {
-  const [inicio, setInicio] = useState<number | null>(null);
-  const [agora, setAgora] = useState(0);
+const CampoMinutos = ({ valor, mudar }: { valor: string; mudar: (v: string) => void }) => (
+  <label>Minutos na folha<input type="number" name="minutos" inputMode="numeric" min={1} max={600} value={valor} onChange={(e) => mudar(e.target.value)} required /></label>
+);
 
-  useEffect(() => {
-    const salvo = Number(localStorage.getItem(chave));
-    if (salvo) { setInicio(salvo); setAgora(Date.now()); }
-  }, [chave]);
-  useEffect(() => {
-    if (inicio === null) return;
-    const t = setInterval(() => setAgora(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [inicio]);
-
-  const segundos = inicio === null ? 0 : Math.max(0, Math.floor((agora - inicio) / 1000));
-  const comecar = () => {
-    const t = Date.now();
-    localStorage.setItem(chave, String(t));
-    setInicio(t);
-    setAgora(t);
-  };
-  const parar = () => {
-    localStorage.removeItem(chave);
-    aoParar(Math.max(1, Math.round((Date.now() - inicio!) / 60000)));
-    setInicio(null);
-  };
+/** Passos 2 e 3 da criança: marcar o tempo e entregar. */
+export function RegistroAluno(props: Props) {
+  const { aluno, folha, versao, data, observacao } = props;
+  const [minutos, setMinutos] = useState(props.minutos?.toString() ?? "");
+  const entregue = props.minutos !== null;
+  const meta = folha.tempoConta
+    ? `Meta: de ${folha.meta[0]} a ${folha.meta[1]} minutos.`
+    : `Costuma levar de ${folha.meta[0]} a ${folha.meta[1]} minutos. Aqui o tempo não impede de passar.`;
   return (
-    <section className="cartao cronometro">
-      <output aria-label="Tempo">{String(Math.floor(segundos / 60)).padStart(2, "0")}:{String(segundos % 60).padStart(2, "0")}</output>
-      {inicio === null ? <button type="button" onClick={comecar}>Começar</button> : <button type="button" onClick={parar}>Terminei</button>}
-      <span className="suave">Travou mais de 1 minuto? Circule e siga em frente.</span>
+    <>
+      {!entregue && (
+        <li className="cartao">
+          <h2>Resolva no papel</h2>
+          <p>{meta} Travou por mais de 1 minuto? Circule a questão e siga em frente.</p>
+          <Cronometro chave={`cronometro:${aluno}:${folha.id}:${versao}`} aoParar={(m) => setMinutos(m === null ? "" : String(m))} />
+        </li>
+      )}
+      <li className="cartao">
+        <h2>{entregue ? "Folha entregue" : "Salve o tempo e entregue"}</h2>
+        <p>{entregue ? "Ela está esperando a correção. Se anotou algo errado, dá para mudar aqui." : "Depois de salvar, entregue a folha para quem vai corrigir."}</p>
+        <Formulario acao={registrar} botao={entregue ? "Salvar mudança" : "Salvar tempo"}>
+          <Ocultos {...props} />
+          <div className="campos">
+            <CampoMinutos valor={minutos} mudar={setMinutos} />
+            <label>Dia em que fez<input type="date" name="data" defaultValue={data} required /></label>
+          </div>
+          <label>Quer contar algo?<small>Opcional. O que foi difícil?</small><textarea name="observacao" rows={2} maxLength={1000} defaultValue={observacao} /></label>
+        </Formulario>
+      </li>
+    </>
+  );
+}
+
+/** Correção do responsável, com o resultado à vista antes de salvar. */
+export function RegistroResponsavel(props: Props & { respostas: string[] }) {
+  const { folha, data, observacao, respostas } = props;
+  const [minutos, setMinutos] = useState(props.minutos?.toString() ?? "");
+  const [erradas, setErradas] = useState<number[]>([]);
+  const [acertos, setAcertos] = useState("");
+
+  const marcar = (novas: number[]) => {
+    setErradas(novas);
+    setAcertos(String(folha.total - novas.length));
+  };
+  const n = Number(acertos);
+  const previa = acertos !== "" && Number.isInteger(n) && n >= 0 && n <= folha.total && Number(minutos) >= 1
+    ? explicar(folha, { acertos: n, total: folha.total, minutos: Number(minutos) }) : null;
+
+  return (
+    <section className="cartao">
+      <h2>Resultado</h2>
+      <Formulario acao={registrar} botao="Salvar resultado">
+        <Ocultos {...props} />
+        <div className="campos">
+          <label>Dia em que fez<input type="date" name="data" defaultValue={data} required /></label>
+          <CampoMinutos valor={minutos} mudar={setMinutos} />
+          <label>Acertos, de {folha.total}<input type="number" name="acertos" inputMode="numeric" min={0} max={folha.total} value={acertos} onChange={(e) => { setAcertos(e.target.value); setErradas([]); }} required /></label>
+        </div>
+        <p className="menor suave dica-campo">Conte só o tempo da folha de papel, sem os aplicativos, e os acertos da primeira tentativa.</p>
+        <fieldset>
+          <legend>Marque as questões erradas</legend>
+          <p className="suave menor">Os acertos são contados sozinhos.</p>
+          <button type="button" className="claro" onClick={() => marcar([])}>Acertou todas</button>
+          <div className={`correcao ${respostas.some((r) => r.length > 26) ? "longa" : ""}`}>
+            {respostas.map((r, i) => (
+              <label key={i}>
+                <input type="checkbox" name="erradas" value={i + 1} checked={erradas.includes(i + 1)} onChange={(e) => marcar(e.target.checked ? [...erradas, i + 1] : erradas.filter((x) => x !== i + 1))} />
+                <span>{i + 1})</span>
+                <span><Formula>{r}</Formula></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label>Observações<small>Opcional. Onde travou? Como estava o humor?</small><textarea name="observacao" rows={2} maxLength={1000} defaultValue={observacao} /></label>
+        <div className="previa" role="status">
+          {previa
+            ? <><Selo estado={previa.resultado} /> <span><strong>{n} de {folha.total} em {minutos} min.</strong> {previa.frase}</span></>
+            : <span className="suave">Preencha o tempo e os acertos para ver o resultado antes de salvar.</span>}
+        </div>
+      </Formulario>
     </section>
   );
 }
