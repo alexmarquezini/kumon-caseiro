@@ -1,5 +1,5 @@
 import { Sorteio } from "./contas";
-import { aberta, bloco, escolha, folhaDeLingua, q } from "./linguagem";
+import { aberta, blocoDe, escolha, folhaDeLingua, q, sobre } from "./linguagem";
 import type { Bloco, Folha, Questao, Semana } from "./tipos";
 
 /** Na repetição, as questões de cada bloco mudam de ordem para a criança não decorar a posição. */
@@ -8,12 +8,13 @@ const emOutraOrdem = (id: string, blocos: Bloco[]) => (versao: number) =>
 
 /** `lista` traz as 10 palavras; as 5 primeiras são traduzidas e as 5 últimas completam frases. */
 function vocabulario(semana: number, tema: string, lista: [ingles: string, portugues: string][], frases: Questao[]): Folha {
+  const assunto = `vocabulario-${semana}`;
   const blocos: Bloco[] = [
     {
-      ...bloco("Escreva em inglês", undefined, ...lista.slice(0, 5).map(([en, pt]) => q(`${pt}: ____________________`, en))),
+      ...blocoDe(assunto, "Escreva em inglês", undefined, ...lista.slice(0, 5).map(([en, pt]) => q(`${pt}: ____________________`, en))),
       texto: { titulo: "Palavras da semana", paragrafos: [lista.map(([en, pt]) => `${en} = ${pt}`).join(";  ") + "."] },
     },
-    bloco("Complete com as outras cinco palavras da lista", undefined, ...frases),
+    blocoDe(assunto, "Complete com as outras cinco palavras da lista", undefined, ...frases),
   ];
   return {
     ...folhaDeLingua("ingles", semana, "a", blocos), blocos: emOutraOrdem(`i${semana}-a`, blocos),
@@ -31,7 +32,7 @@ function gramatica(semana: number, titulo: string, dica: string, blocos: Bloco[]
 
 function leitura(semana: number, titulo: string, paragrafos: string[], ajuda: string, questoes: Questao[]): Folha {
   return {
-    ...folhaDeLingua("ingles", semana, "c", [{ colunas: 1, texto: { titulo, paragrafos: [...paragrafos, `Ajuda: ${ajuda}.`] }, questoes }]),
+    ...folhaDeLingua("ingles", semana, "c", [{ colunas: 1, texto: { titulo, paragrafos: [...paragrafos, `Ajuda: ${ajuda}.`] }, questoes: sobre("leitura-en", questoes) }]),
     dia: "Sexta", titulo: `Leitura: ${titulo}`, meta: [8, 12], precisaoMinima: 0.8,
     dica: "Leia uma vez sem parar, para entender o geral. Na segunda leitura, procure as respostas.",
   };
@@ -50,12 +51,12 @@ export const ingles: Semana[] = [
         [q("____________! I am Leo.", "Hello"), q("My ____________ is Anna.", "name"), q("I am a ____________ at Green School.", "student"),
           q("I am ____________ Brazil.", "from"), q("How ____________ are you? I am eleven.", "old")]),
       gramatica(1, "Verbo to be: am, is, are", "I am. He, she e it: is. You, we e they: are.", [
-        bloco("Complete com am, is ou are", undefined,
+        blocoDe("to-be", "Complete com am, is ou are", undefined,
           q("I ________ eleven years old.", "am"), q("She ________ my sister.", "is"), q("They ________ from Recife.", "are"),
           q("We ________ students.", "are"), q("My teacher ________ funny.", "is"), q("The books ________ new.", "are")),
-        bloco("Passe para a negativa", undefined,
+        blocoDe("to-be-frases", "Passe para a negativa", undefined,
           negativa("He is tired.", "He is not tired.", "He isn't tired."), negativa("We are late.", "We are not late.", "We aren't late.")),
-        bloco("Transforme em pergunta", undefined,
+        blocoDe("to-be-frases", "Transforme em pergunta", undefined,
           reescrita("She is from Canada.", "Is she from Canada?"), reescrita("They are friends.", "Are they friends?")),
       ]),
       leitura(1, "Hi, I'm Maya!", [
@@ -80,11 +81,11 @@ export const ingles: Semana[] = [
           q("My uncle's son is my ____________.", "cousin"), q("The ____________ is six months old.", "baby"),
           q("My father can touch the ceiling. He is very ____________.", "tall")]),
       gramatica(2, "Possessivos, have e has", "Dele: his. Dela: her. Nosso: our. Deles: their. He, she e it usam has.", [
-        bloco("Complete com My, His, Her, Our ou Their", undefined,
+        blocoDe("possessivos", "Complete com My, His, Her, Our ou Their", undefined,
           q("Paulo has a dog. ________ dog is big.", "His"), q("Julia has a bike. ________ bike is red.", "Her"),
           q("We have a house. ________ house is small.", "Our"), q("My cousins have a cat. ________ cat is black.", "Their"),
           q("I have a brother. ________ brother is five.", "My")),
-        bloco("Complete com have ou has", undefined,
+        blocoDe("have-has", "Complete com have ou has", undefined,
           q("I ________ two sisters.", "have"), q("She ________ a new phone.", "has"), q("We ________ a big family.", "have"),
           q("My uncle ________ a blue car.", "has"), q("They ________ three cats.", "have")),
       ]),
@@ -110,11 +111,11 @@ export const ingles: Semana[] = [
           q("I am very tired. I want to ____________.", "sleep"), q("The sky is dark at ____________.", "night"),
           q("I brush my teeth ____________, from Monday to Sunday.", "every day")]),
       gramatica(3, "Presente simples", "Com he, she e it, o verbo ganha s: she works. Na negativa, he, she e it usam doesn't e o verbo perde o s.", [
-        bloco("Escolha a forma certa", undefined,
+        blocoDe("presente-simples", "Escolha a forma certa", undefined,
           q("She ________ to school by bus. (go / goes)", "goes"), q("I ________ milk in the morning. (drink / drinks)", "drink"),
           q("My father ________ at a bank. (work / works)", "works"), q("We ________ football on Sunday. (play / plays)", "play"),
           q("The class ________ at seven. (start / starts)", "starts")),
-        bloco("Complete com don't ou doesn't", undefined,
+        blocoDe("dont-doesnt", "Complete com don't ou doesn't", undefined,
           q("I ________ like coffee.", "don't"), q("He ________ live here.", "doesn't"), q("They ________ study at night.", "don't"),
           q("Lucy ________ eat meat.", "doesn't"), q("We ________ have class on Saturday.", "don't")),
       ]),
@@ -139,10 +140,10 @@ export const ingles: Semana[] = [
         [q("I make toast with ____________.", "bread"), q("A hen lays an ____________ almost every day.", "egg"), q("Fish live in ____________.", "water"),
           q("Orange ____________ is sweet.", "juice"), q("I want my lunch now! I am very ____________.", "hungry")]),
       gramatica(4, "A, an, there is, there are", "An vem antes de som de vogal: an apple. There is é para um só, ou para o que não se conta, como milk.", [
-        bloco("Complete com a ou an", undefined,
+        blocoDe("a-an", "Complete com a ou an", undefined,
           q("I eat ________ apple every day.", "an"), q("She has ________ banana.", "a"), q("He wants ________ egg.", "an"),
           q("This is ________ orange.", "an"), q("I have ________ carrot.", "a")),
-        bloco("Complete com is ou are", undefined,
+        blocoDe("there-is", "Complete com is ou are", undefined,
           q("There ________ milk in the fridge.", "is"), q("There ________ two eggs on the table.", "are"), q("There ________ a sandwich in my bag.", "is"),
           q("There ________ many bananas in the box.", "are"), q("There ________ an apple for you.", "is")),
       ]),
@@ -168,11 +169,11 @@ export const ingles: Semana[] = [
           q("I wait for the bus at the ____________.", "bus stop"), q("My school is ____________ my house. I walk for two minutes.", "near"),
           q("Don't turn right. Please, ____________.", "turn left")]),
       gramatica(5, "Onde está? E ordens com don't", "In: dentro. On: em cima. Under: embaixo. Next to: ao lado. Between: entre. Behind: atrás.", [
-        bloco("Complete com a preposição em inglês", undefined,
+        blocoDe("preposicoes", "Complete com a preposição em inglês", undefined,
           q("The cat is ____________ the table. (embaixo)", "under"), q("The keys are ____________ the box. (dentro)", "in"),
           q("The book is ____________ the desk. (em cima)", "on"), q("The bank is ____________ the park. (ao lado)", "next to"),
           q("The bakery is ____________ the bank and the school. (entre)", "between"), q("The dog is ____________ the door. (atrás)", "behind")),
-        bloco("Passe a ordem para a negativa", undefined,
+        blocoDe("ordens", "Passe a ordem para a negativa", undefined,
           negativa("Run here.", "Do not run here.", "Don't run here."), negativa("Cross the street now.", "Do not cross the street now.", "Don't cross the street now."),
           negativa("Turn right.", "Do not turn right.", "Don't turn right."), negativa("Open the window.", "Do not open the window.", "Don't open the window.")),
       ]),
@@ -198,10 +199,10 @@ export const ingles: Semana[] = [
           q("An airplane can ____________ in the sky.", "fly"), q("Dolphins can ____________ in the sea.", "swim"),
           q("A turtle is slow. A horse is ____________.", "fast")]),
       gramatica(6, "Can, can't e o presente contínuo", "Depois de can, o verbo não muda. Para o que acontece agora: am, is ou are + verbo com ing.", [
-        bloco("Complete com can ou can't", undefined,
+        blocoDe("can", "Complete com can ou can't", undefined,
           q("An eagle ________ fly.", "can"), q("A dog ________ read.", "can't"), q("Fish ________ swim.", "can"),
           q("A cow ________ drive a car.", "can't"), q("A monkey ________ climb trees.", "can")),
-        bloco("Escreva o verbo no presente contínuo", "Exemplo: She ____ (eat) now. Resposta: is eating.",
+        blocoDe("presente-continuo", "Escreva o verbo no presente contínuo", "Exemplo: She ____ (eat) now. Resposta: is eating.",
           q("Look! The bird ________________ (sing).", "is singing"), q("The children ________________ (play) now.", "are playing"),
           q("I ________________ (read) a book now.", "am reading"), q("My mother ________________ (cook) now.", "is cooking"),
           q("We ________________ (run) in the park now.", "are running")),

@@ -207,3 +207,8 @@ div.topo-semana { padding: .6rem 0 .6rem 1.25rem; }
   .selos > div, .topo-semana { grid-template-columns: 1fr; }
   .proxima .botao { width: 100%; }
 }
+
+/* Progresso: assuntos firmes e para retomar */
+.lista-assuntos { list-style: none; margin: 0; padding: 0; }
+.lista-assuntos li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1rem; padding: .5rem 0; border-top: 1px solid var(--linha); }
+.lista-assuntos small { display: block; color: var(--suave); font-size: .94rem; }

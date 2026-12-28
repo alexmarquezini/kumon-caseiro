@@ -6,7 +6,7 @@ import { Medidor } from "@/components/Medidor";
 import { Pendencias } from "@/components/semana/Pendencias";
 import { criarAluno, excluirAluno, trocarSenhaAluno } from "@/lib/acoes";
 import { alunosDe, tentativasDe, type Aluno } from "@/lib/banco";
-import { materias, nomeMateria } from "@/lib/conteudo";
+import { etapa, materias, nomeMateria } from "@/lib/conteudo";
 import { dataRelativa, itensDaSemana, ritmo } from "@/lib/semana";
 import { exigirResponsavel } from "@/lib/sessao";
 import { hoje } from "@/lib/site";
@@ -37,7 +37,7 @@ export default async function Painel() {
 
 async function CartaoAluno({ aluno }: { aluno: Aluno }) {
   const tentativas = await tentativasDe(aluno.id);
-  const itens = itensDaSemana(aluno.semanas, tentativas);
+  const itens = itensDaSemana(aluno, tentativas);
   const { folhas, ultima } = ritmo(tentativas, hoje());
   return (
     <section className="cartao" aria-labelledby={`aluno-${aluno.id}`}>
@@ -46,12 +46,12 @@ async function CartaoAluno({ aluno }: { aluno: Aluno }) {
         {aluno.serie && `${aluno.serie}. `}
         {ultima ? `Última folha: ${dataRelativa(ultima, hoje())}. ${folhas} nos últimos 7 dias.` : "Ainda não registrou nenhuma folha."}
       </p>
-      <Pendencias aluno={aluno} itens={itens} />
+      <Pendencias aluno={aluno} itens={itens} tentativas={tentativas} />
       <dl className="resumo">
         {materias.map((m) => {
           const s = itens.filter((i) => i.folha.materia === m).map((i) => i.s);
           const passaram = s.filter((x) => x.concluida).length;
-          return <div key={m}><dt>{nomeMateria[m]}, semana {aluno.semanas[m]}</dt><dd><Medidor feitas={passaram} total={s.length} texto={`${passaram} de ${s.length} passaram`} /></dd></div>;
+          return <div key={m}><dt>{nomeMateria[m]}, {etapa(aluno.semanas[m]).nome}</dt><dd><Medidor feitas={passaram} total={s.length} texto={`${passaram} de ${s.length} passaram`} /></dd></div>;
         })}
       </dl>
       <div className="acoes">

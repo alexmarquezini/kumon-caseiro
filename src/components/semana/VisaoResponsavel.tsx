@@ -2,14 +2,15 @@ import Link from "next/link";
 import { Abas } from "@/components/Abas";
 import { Medidor } from "@/components/Medidor";
 import { Selo } from "@/components/Selo";
-import { decidirSemana } from "@/lib/avaliacao";
+import { balanco } from "@/lib/adaptacao";
+import { decidirSemana, type Tentativa } from "@/lib/avaliacao";
 import type { Aluno } from "@/lib/banco";
-import { acharSemana, materias, nomeMateria, trilhas, type Materia } from "@/lib/conteudo";
+import { acharSemana, etapa, materias, nomeMateria, SEMANAS_POR_CICLO, type Materia } from "@/lib/conteudo";
 import { proximaFolha, type Item } from "@/lib/semana";
 import { MudarSemana } from "./MudarSemana";
 import { Pendencias } from "./Pendencias";
 
-export function VisaoResponsavel({ aluno, itens }: { aluno: Aluno; itens: Item[] }) {
+export function VisaoResponsavel({ aluno, itens, tentativas }: { aluno: Aluno; itens: Item[]; tentativas: Tentativa[] }) {
   const proxima = proximaFolha(itens);
   const pdf = `/aluno/${aluno.id}/pdf?semana=atual`;
   return (
@@ -18,7 +19,7 @@ export function VisaoResponsavel({ aluno, itens }: { aluno: Aluno; itens: Item[]
       <Abas aluno={aluno.id} />
       <section className="cartao">
         <h2>Agora</h2>
-        <Pendencias aluno={aluno} itens={itens} />
+        <Pendencias aluno={aluno} itens={itens} tentativas={tentativas} />
         <p className="agora">{proxima
           ? <>Próxima folha de {aluno.nome}: <strong>{proxima.folha.titulo}</strong> ({nomeMateria[proxima.folha.materia]}).</>
           : <>{aluno.nome} não tem folhas para fazer sem você.</>}</p>
@@ -29,13 +30,14 @@ export function VisaoResponsavel({ aluno, itens }: { aluno: Aluno; itens: Item[]
           </div>
         )}
       </section>
-      {materias.map((m) => <QuadroMateria key={m} aluno={aluno} materia={m} itens={itens.filter((i) => i.folha.materia === m)} />)}
+      {materias.map((m) => <QuadroMateria key={m} aluno={aluno} materia={m} tentativas={tentativas} itens={itens.filter((i) => i.folha.materia === m)} />)}
     </>
   );
 }
 
-function QuadroMateria({ aluno, materia, itens }: { aluno: Aluno; materia: Materia; itens: Item[] }) {
+function QuadroMateria({ aluno, materia, itens, tentativas }: { aluno: Aluno; materia: Materia; itens: Item[]; tentativas: Tentativa[] }) {
   const semana = acharSemana(materia, aluno.semanas[materia])!;
+  const { ciclo, semana: posicao, revisao } = etapa(semana.numero);
   const anterior = acharSemana(materia, semana.numero - 1);
   const proxima = acharSemana(materia, semana.numero + 1);
   const passaram = itens.filter(({ s }) => s.concluida).length;
@@ -44,10 +46,10 @@ function QuadroMateria({ aluno, materia, itens }: { aluno: Aluno; materia: Mater
     <section className="cartao materia">
       <div className="cabeca">
         <h2>{nomeMateria[materia]}</h2>
-        <p>Semana {semana.numero} de {trilhas[materia].length}: {semana.titulo}</p>
+        <p>Ciclo {ciclo}, {revisao ? "revisão" : `semana ${posicao} de ${SEMANAS_POR_CICLO}`}: {semana.titulo}</p>
         <p className="suave menor">{semana.objetivo}</p>
         <Medidor feitas={passaram} total={itens.length} texto={`${passaram} de ${itens.length} passaram`} />
-        {completa && !proxima && <p className="aviso ok">Trilha completa. Esta é a última semana por enquanto.</p>}
+        {completa && !proxima && <FimDoCiclo ciclo={ciclo} voltam={balanco(materia, tentativas, aluno.retomadas).filter((b) => b.volta).map((b) => b.assunto.nome)} />}
       </div>
       <ul className="lista">{itens.map((i) => <LinhaFolha key={i.folha.id} aluno={aluno} item={i} />)}</ul>
       {!completa && (
@@ -55,12 +57,20 @@ function QuadroMateria({ aluno, materia, itens }: { aluno: Aluno; materia: Mater
           <summary>Mudar de semana mesmo assim</summary>
           <p className="suave menor">A semana avança quando todas as folhas passam. Só mude antes se tiver um bom motivo.</p>
           <div className="acoes">
-            {anterior && <MudarSemana aluno={aluno.id} materia={materia} de={semana.numero} para={anterior.numero} classe="claro">Voltar para a semana {anterior.numero}</MudarSemana>}
-            {proxima && <MudarSemana aluno={aluno.id} materia={materia} de={semana.numero} para={proxima.numero} classe="claro">Pular para a semana {proxima.numero}</MudarSemana>}
+            {anterior && <MudarSemana aluno={aluno.id} materia={materia} de={semana.numero} para={anterior.numero} classe="claro">Voltar para a {etapa(anterior.numero).nome}</MudarSemana>}
+            {proxima && <MudarSemana aluno={aluno.id} materia={materia} de={semana.numero} para={proxima.numero} classe="claro">Pular para a {etapa(proxima.numero).nome}</MudarSemana>}
           </div>
         </details>
       )}
     </section>
+  );
+}
+
+function FimDoCiclo({ ciclo, voltam }: { ciclo: number; voltam: string[] }) {
+  return (
+    <p className="aviso ok">
+      Ciclo {ciclo} completo. {voltam.length ? `O próximo ciclo começa por: ${voltam.join("; ")}.` : "Tudo ficou firme, então o próximo ciclo já avança."} As folhas do Ciclo {ciclo + 1} ainda serão escritas.
+    </p>
   );
 }
 

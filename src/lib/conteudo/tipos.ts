@@ -6,6 +6,8 @@
 export type Questao = {
   enunciado: string;
   resposta: string;
+  /** Assunto que a questão treina, com id de `assuntos.ts`. É o que o site usa para saber o que retomar. */
+  assunto?: string;
   /** Linhas em branco para respostas escritas. */
   linhas?: number;
   alternativas?: string[];
@@ -16,6 +18,8 @@ export type Bloco = {
   instrucao?: string;
   /** Texto de leitura, com um parágrafo por item. */
   texto?: { titulo: string; paragrafos: string[] };
+  /** Começa em outra página na folha impressa. */
+  novaPagina?: boolean;
   colunas: 1 | 2 | 3;
   /** Altura de cada linha de questões no PDF, em pontos. Mais altura dá espaço para armar a conta. */
   altura?: number;
@@ -38,6 +42,8 @@ export type Folha = {
   precisaoMinima: number;
   /** Se passar muito da meta de tempo impede o avanço. */
   tempoConta: boolean;
+  /** Folha de revisão: serve para ver o que ficou firme, então não se repete nem reprova. */
+  diagnostica?: boolean;
   total: number;
   blocos: (versao: number) => Bloco[];
 };
